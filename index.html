@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — FinTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div class="app-shell" id="appShell">
+  <div class="main-wrap" id="mainWrap">
+    <div class="page-content">
+
+      <!-- Page Header -->
+      <div class="page-header">
+        <div class="page-header-left">
+          <h2 id="dashGreeting"><i class="fas fa-home"></i> Dashboard</h2>
+          <p>Your complete financial overview for this month</p>
+        </div>
+        <div class="date-chip"><i class="fas fa-calendar-alt"></i> <span id="currentMonth"></span></div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon blue"><i class="fas fa-dollar-sign"></i></div>
+          <div>
+            <div class="stat-label">Total Income</div>
+            <div class="stat-value" id="stIncome">₹0</div>
+            <div class="stat-sub" id="stIncomeSub">Fixed + Variable</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon red"><i class="fas fa-shopping-bag"></i></div>
+          <div>
+            <div class="stat-label">Total Expenses</div>
+            <div class="stat-value" id="stExpenses">₹0</div>
+            <div class="stat-sub" id="stExpSub">Bills + Wants</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green"><i class="fas fa-piggy-bank"></i></div>
+          <div>
+            <div class="stat-label">Net Savings</div>
+            <div class="stat-value" id="stSavings">₹0</div>
+            <div class="stat-sub" id="stSavSub">After all expenses</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange"><i class="fas fa-university"></i></div>
+          <div>
+            <div class="stat-label">Total Debt</div>
+            <div class="stat-value" id="stDebt">₹0</div>
+            <div class="stat-sub" id="stDebtSub">Across all loans</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid-6040">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-chart-line"></i> Monthly Expense Trend</div>
+          </div>
+          <canvas id="trendChart" height="220"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-chart-pie"></i> Spending by Category</div>
+          </div>
+          <canvas id="categoryChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <!-- Savings Growth + AI -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-chart-bar"></i> Savings Growth</div>
+          </div>
+          <canvas id="savingsChart" height="200"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-robot"></i> AI Financial Advisor</div>
+          </div>
+          <div id="aiBoxContainer"></div>
+        </div>
+      </div>
+
+      <!-- Sponsor + Budget Overview -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-trophy"></i> Sponsor Reward System</div>
+          </div>
+          <div id="sponsorContainer"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-balance-scale"></i> Budget Overview (50-40-10)</div>
+          </div>
+          <div id="dashBudgetBars"></div>
+        </div>
+      </div>
+
+      <!-- Quick Navigation Cards -->
+      <div class="grid-4 mb-20">
+        <a href="income.html" class="card" style="text-decoration:none;text-align:center;cursor:pointer;">
+          <div class="stat-icon blue" style="margin:0 auto 12px;"><i class="fas fa-dollar-sign"></i></div>
+          <div class="card-title" style="justify-content:center;">Income & EMI</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">Manage income &amp; loans</p>
+        </a>
+        <a href="expenses.html" class="card" style="text-decoration:none;text-align:center;cursor:pointer;">
+          <div class="stat-icon red" style="margin:0 auto 12px;"><i class="fas fa-receipt"></i></div>
+          <div class="card-title" style="justify-content:center;">Expenses</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">Track monthly bills</p>
+        </a>
+        <a href="savings.html" class="card" style="text-decoration:none;text-align:center;cursor:pointer;">
+          <div class="stat-icon green" style="margin:0 auto 12px;"><i class="fas fa-piggy-bank"></i></div>
+          <div class="card-title" style="justify-content:center;">Savings Goals</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">Plan your future</p>
+        </a>
+        <a href="debt.html" class="card" style="text-decoration:none;text-align:center;cursor:pointer;">
+          <div class="stat-icon orange" style="margin:0 auto 12px;"><i class="fas fa-university"></i></div>
+          <div class="card-title" style="justify-content:center;">Debt Manager</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">Track your loans</p>
+        </a>
+      </div>
+
+    </div><!-- end page-content -->
+  </div><!-- end main-wrap -->
+</div><!-- end app-shell -->
+
+<script src="js/data.js"></script>
+<script src="js/mood-ui.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/auth.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  initLayout('dashboard');
+
+  const user = getCurrentUser();
+  const d = getAppData();
+
+  // Greeting
+  const h = new Date().getHours();
+  const g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('dashGreeting').innerHTML =
+    `<i class="fas fa-home"></i> ${g}, ${user.name.split(' ')[0]}`;
+  document.getElementById('currentMonth').textContent =
+    new Date().toLocaleString('default',{month:'long',year:'numeric'});
+
+  // Stats
+  const income   = calcTotalIncome(d);
+  const expenses = calcTotalExpenses(d);
+  const wants    = calcTotalWants(d);
+  const savings  = income - expenses - wants;
+  const totalDebt = (d.loans||[]).reduce((s,l)=>s+(l.total||0),0);
+
+  document.getElementById('stIncome').textContent   = fmt(income);
+  document.getElementById('stExpenses').textContent = fmt(expenses+wants);
+  document.getElementById('stSavings').textContent  = fmt(savings);
+  document.getElementById('stSavings').className    = 'stat-value ' + (savings >= 0 ? 'text-success' : 'text-danger');
+  document.getElementById('stDebt').textContent     = fmt(totalDebt);
+  document.getElementById('stDebtSub').textContent  = (d.loans||[]).length + ' active loan(s)';
+
+  // Charts
+  renderTrendChart('trendChart');
+  renderCategoryChart('categoryChart');
+  renderSavingsGrowthChart('savingsChart');
+
+  // AI & Sponsor
+  renderAiBox('aiBoxContainer');
+  renderSponsorBadge('sponsorContainer');
+
+  // Budget bars
+  const budgetEl = document.getElementById('dashBudgetBars');
+  if (income > 0) {
+    const savPct  = Math.round((savings/(income*0.5))*100);
+    const expPct  = Math.round(((expenses)/(income*0.4))*100);
+    const wantPct = Math.round((wants/(income*0.1))*100);
+    const aSav  = Math.round((savings/income)*100);
+    const aExp  = Math.round((expenses/income)*100);
+    const aWant = Math.round((wants/income)*100);
+    budgetEl.innerHTML = `
+      <div class="budget-bar">
+        <div class="budget-bar-head">
+          <span class="budget-bar-label text-success"><i class="fas fa-piggy-bank"></i> Savings (50%)</span>
+          <span class="budget-bar-vals">${fmt(savings)} — <strong>${aSav}%</strong></span>
+        </div>
+        <div class="budget-bar-track"><div class="budget-bar-fill bar-savings" style="width:${Math.min(100,savPct)}%"></div></div>
+      </div>
+      <div class="budget-bar">
+        <div class="budget-bar-head">
+          <span class="budget-bar-label text-primary"><i class="fas fa-receipt"></i> Expenses (40%)</span>
+          <span class="budget-bar-vals">${fmt(expenses)} — <strong>${aExp}%</strong></span>
+        </div>
+        <div class="budget-bar-track"><div class="budget-bar-fill bar-expense" style="width:${Math.min(100,expPct)}%"></div></div>
+      </div>
+      <div class="budget-bar">
+        <div class="budget-bar-head">
+          <span class="budget-bar-label text-warning"><i class="fas fa-shopping-cart"></i> Wants (10%)</span>
+          <span class="budget-bar-vals">${fmt(wants)} — <strong>${aWant}%</strong></span>
+        </div>
+        <div class="budget-bar-track"><div class="budget-bar-fill bar-wants" style="width:${Math.min(100,wantPct)}%"></div></div>
+      </div>`;
+  } else {
+    budgetEl.innerHTML = '<div class="no-data"><i class="fas fa-chart-pie"></i><p>Add income to see your budget breakdown.</p></div>';
+  }
+});
+</script>
+</body>
+</html>

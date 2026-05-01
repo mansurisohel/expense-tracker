@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Debt Manager — FinTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <div class="main-wrap" id="mainWrap">
+    <div class="page-content">
+
+      <div class="page-header">
+        <div class="page-header-left">
+          <h2><i class="fas fa-university"></i> Debt Manager</h2>
+          <p>Track all your loans, EMIs, and projected debt-free timeline</p>
+        </div>
+        <a href="income.html" class="btn btn-outline btn-sm">
+          <i class="fas fa-plus"></i> Add Loans
+        </a>
+      </div>
+
+      <!-- Debt Stats -->
+      <div class="stats-row" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-card">
+          <div class="stat-icon red"><i class="fas fa-university"></i></div>
+          <div>
+            <div class="stat-label">Total Outstanding Debt</div>
+            <div class="stat-value" id="debtTotal">₹0</div>
+            <div class="stat-sub" id="debtLoanCount">0 active loans</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange"><i class="fas fa-calendar-alt"></i></div>
+          <div>
+            <div class="stat-label">Monthly Payments</div>
+            <div class="stat-value" id="debtMonthly">₹0</div>
+            <div class="stat-sub">Combined EMIs</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green"><i class="fas fa-flag-checkered"></i></div>
+          <div>
+            <div class="stat-label">Debt-Free In</div>
+            <div class="stat-value" id="debtFreeIn">—</div>
+            <div class="stat-sub" id="debtFreeDate">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loan Breakdown -->
+      <div class="card mb-20">
+        <div class="card-header">
+          <div class="card-title"><i class="fas fa-list-alt"></i> Loan Breakdown</div>
+        </div>
+        <div id="debtBreakdown">
+          <div class="no-data">
+            <i class="fas fa-university"></i>
+            <p>No loans found. Go to <a href="income.html" style="color:var(--primary);font-weight:700;">Income &amp; EMI</a> to add loans.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payoff Chart -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fas fa-chart-area"></i> Debt Payoff Projection</div>
+        </div>
+        <div id="chartWrap">
+          <div class="no-data"><i class="fas fa-chart-area"></i><p>Add loans to see the payoff projection chart.</p></div>
+        </div>
+        <canvas id="debtChart" height="200" style="display:none;"></canvas>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/mood-ui.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/auth.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  initLayout('debt');
+  renderDebt();
+});
+
+function renderDebt() {
+  const d     = getAppData();
+  const loans = d.loans || [];
+  const total   = loans.reduce((s,l) => s+(l.total||0), 0);
+  const monthly = loans.reduce((s,l) => s+(l.emi||0),   0);
+  const maxMonths = Math.max(...loans.map(l => l.remaining||0), 0);
+
+  document.getElementById('debtTotal').textContent    = fmt(total);
+  document.getElementById('debtMonthly').textContent  = fmt(monthly);
+  document.getElementById('debtLoanCount').textContent = `${loans.length} active loan(s)`;
+
+  if (maxMonths > 0) {
+    const freeDate = new Date(); freeDate.setMonth(freeDate.getMonth() + maxMonths);
+    document.getElementById('debtFreeIn').textContent   = `${maxMonths} months`;
+    document.getElementById('debtFreeDate').textContent = freeDate.toLocaleString('default',{month:'short',year:'numeric'});
+  } else {
+    document.getElementById('debtFreeIn').textContent   = loans.length > 0 ? '—' : 'No Loans';
+    document.getElementById('debtFreeDate').textContent = '—';
+  }
+
+  const breakdownEl = document.getElementById('debtBreakdown');
+  if (!loans.length) return;
+
+  breakdownEl.innerHTML = loans.map(l => {
+    const pct = total > 0 ? Math.round((l.total / total) * 100) : 0;
+    const d   = new Date(); d.setMonth(d.getMonth() + (l.remaining||0));
+    const freeStr = l.remaining > 0 ? d.toLocaleString('default',{month:'short',year:'numeric'}) : '—';
+    return `
+      <div style="padding:16px 0;border-bottom:1px solid var(--border);">
+        <div class="flex-between mb-16">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="stat-icon red" style="width:38px;height:38px;font-size:16px;flex-shrink:0;"><i class="fas fa-university"></i></div>
+            <div>
+              <div class="fw-700">${l.name || 'Unnamed Loan'}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                <span class="badge badge-warning"><i class="fas fa-percent"></i> ${l.interest||0}% p.a.</span>
+              </div>
+            </div>
+          </div>
+          <span class="big-num text-danger" style="font-size:20px;">${fmt(l.total)}</span>
+        </div>
+        <div style="display:flex;gap:20px;font-size:12px;color:var(--text-muted);flex-wrap:wrap;margin-bottom:10px;">
+          <span><i class="fas fa-calendar-check"></i> EMI: <strong>${fmt(l.emi)}/mo</strong></span>
+          <span><i class="fas fa-hourglass-half"></i> ${l.remaining||0} months remaining</span>
+          <span><i class="fas fa-flag-checkered"></i> Debt-free by: <strong>${freeStr}</strong></span>
+          <span><i class="fas fa-percent"></i> ${pct}% of total debt</span>
+        </div>
+        <div class="budget-bar-track"><div class="budget-bar-fill bar-over" style="width:${pct}%"></div></div>
+      </div>`;
+  }).join('');
+
+  // Show chart
+  document.getElementById('chartWrap').style.display = 'none';
+  document.getElementById('debtChart').style.display = 'block';
+  renderDebtPayoffChart('debtChart');
+}
+</script>
+</body>
+</html>

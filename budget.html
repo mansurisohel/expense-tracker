@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Budget (50-40-10) — FinTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <div class="main-wrap" id="mainWrap">
+    <div class="page-content">
+
+      <div class="page-header">
+        <div class="page-header-left">
+          <h2><i class="fas fa-chart-pie"></i> Budget Rule (50-40-10)</h2>
+          <p>Monitor how closely you follow the recommended budgeting split</p>
+        </div>
+      </div>
+
+      <div class="alert alert-info mb-20">
+        <i class="fas fa-info-circle"></i>
+        <div>
+          <strong>The 50-40-10 Rule:</strong>&nbsp;
+          50% of income &rarr; Savings &nbsp;|&nbsp;
+          40% of income &rarr; Monthly Expenses &nbsp;|&nbsp;
+          10% of income &rarr; Monthly Wants
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Progress Bars -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-sliders-h"></i> Your Allocation vs Target</div>
+          </div>
+          <div id="budgetBars">
+            <div class="no-data"><i class="fas fa-chart-pie"></i><p>Add your income to see budget analysis.</p></div>
+          </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-clipboard-list"></i> Budget Summary</div>
+          </div>
+          <div id="budgetSummary">
+            <div class="no-data"><i class="fas fa-info-circle"></i><p>Add your income to see the summary.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="card mb-20">
+        <div class="card-header">
+          <div class="card-title"><i class="fas fa-chart-bar"></i> Your Split vs Recommended Target</div>
+        </div>
+        <canvas id="budgetChart" height="130"></canvas>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fas fa-lightbulb"></i> Budget Recommendations</div>
+        </div>
+        <div id="budgetRecs">
+          <div class="no-data"><i class="fas fa-lightbulb"></i><p>Enter income and expense data to see recommendations.</p></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/mood-ui.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/auth.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  initLayout('budget');
+  renderBudget();
+});
+
+function renderBudget() {
+  const d       = getAppData();
+  const income  = calcTotalIncome(d);
+  const expenses = calcTotalExpenses(d);
+  const wants   = calcTotalWants(d);
+  const savings = Math.max(0, income - expenses - wants);
+
+  const barsEl   = document.getElementById('budgetBars');
+  const summaryEl = document.getElementById('budgetSummary');
+  const recsEl    = document.getElementById('budgetRecs');
+
+  if (income <= 0) return;
+
+  const tSav  = income * 0.50;
+  const tExp  = income * 0.40;
+  const tWant = income * 0.10;
+
+  const aSav  = Math.round((savings  / income) * 100);
+  const aExp  = Math.round((expenses / income) * 100);
+  const aWant = Math.round((wants    / income) * 100);
+
+  const savFill  = Math.min(100, Math.round((savings  / tSav)  * 100));
+  const expFill  = Math.min(100, Math.round((expenses / tExp)  * 100));
+  const wantFill = Math.min(100, Math.round((wants    / tWant) * 100));
+
+  barsEl.innerHTML = `
+    <div class="budget-bar">
+      <div class="budget-bar-head">
+        <span class="budget-bar-label text-success"><i class="fas fa-piggy-bank"></i> Savings &mdash; Target 50%</span>
+        <span class="budget-bar-vals">${fmt(savings)} / ${fmt(tSav)} &nbsp;<strong>${aSav}%</strong></span>
+      </div>
+      <div class="budget-bar-track"><div class="budget-bar-fill bar-savings" style="width:${savFill}%"></div></div>
+    </div>
+    <div class="budget-bar">
+      <div class="budget-bar-head">
+        <span class="budget-bar-label text-primary"><i class="fas fa-receipt"></i> Expenses &mdash; Target 40%</span>
+        <span class="budget-bar-vals">${fmt(expenses)} / ${fmt(tExp)} &nbsp;<strong>${aExp}%</strong></span>
+      </div>
+      <div class="budget-bar-track"><div class="budget-bar-fill ${aExp > 45 ? 'bar-over':'bar-expense'}" style="width:${expFill}%"></div></div>
+    </div>
+    <div class="budget-bar">
+      <div class="budget-bar-head">
+        <span class="budget-bar-label text-warning"><i class="fas fa-shopping-cart"></i> Wants &mdash; Target 10%</span>
+        <span class="budget-bar-vals">${fmt(wants)} / ${fmt(tWant)} &nbsp;<strong>${aWant}%</strong></span>
+      </div>
+      <div class="budget-bar-track"><div class="budget-bar-fill ${aWant > 15 ? 'bar-over':'bar-wants'}" style="width:${wantFill}%"></div></div>
+    </div>`;
+
+  const status = (pct, target, lo, hi) => {
+    if (pct >= lo && pct <= hi) return `<span class="badge badge-success"><i class="fas fa-check"></i> On Track</span>`;
+    if (pct < lo) return `<span class="badge badge-warning"><i class="fas fa-arrow-down"></i> Below Target</span>`;
+    return `<span class="badge badge-danger"><i class="fas fa-exclamation-triangle"></i> Over Budget</span>`;
+  };
+
+  summaryEl.innerHTML = `
+    <div class="flex-between mb-16">
+      <span><i class="fas fa-piggy-bank text-success"></i> &nbsp;Savings Rate</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <strong>${aSav}%</strong> ${status(aSav,50,45,55)}
+      </div>
+    </div>
+    <div class="flex-between mb-16">
+      <span><i class="fas fa-receipt text-primary"></i> &nbsp;Expense Rate</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <strong>${aExp}%</strong> ${status(aExp,40,35,45)}
+      </div>
+    </div>
+    <div class="flex-between mb-16">
+      <span><i class="fas fa-shopping-cart text-warning"></i> &nbsp;Wants Rate</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <strong>${aWant}%</strong> ${status(aWant,10,8,12)}
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="flex-between">
+      <span class="fw-700">Total Monthly Income</span>
+      <span class="big-num text-primary" style="font-size:20px;">${fmt(income)}</span>
+    </div>`;
+
+  // Recommendations
+  const recs = [];
+  if (aSav < 45) recs.push({ icon:'fa-piggy-bank', color:'var(--success)', text:`Increase savings by <strong>${fmt(tSav - savings)}</strong> to meet the 50% target.` });
+  if (aExp > 45) recs.push({ icon:'fa-scissors', color:'var(--danger)',  text:`Reduce expenses by <strong>${fmt(expenses - tExp)}</strong> to stay within the 40% target.` });
+  if (aWant > 12) recs.push({ icon:'fa-shopping-cart', color:'var(--warning)', text:`Cut wants spending by <strong>${fmt(wants - tWant)}</strong> to fit within the 10% target.` });
+  if (!recs.length) recs.push({ icon:'fa-check-circle', color:'var(--success)', text:'Excellent! Your budget allocation is well-balanced. Keep maintaining this discipline.' });
+
+  recsEl.innerHTML = recs.map(r => `
+    <div class="alert alert-info" style="margin-bottom:10px;">
+      <i class="fas ${r.icon}" style="color:${r.color}"></i>
+      <span>${r.text}</span>
+    </div>`).join('');
+
+  // Chart
+  renderBudgetChart('budgetChart', aSav, aExp, aWant);
+}
+</script>
+</body>
+</html>

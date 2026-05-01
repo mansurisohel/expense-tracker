@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create Account — FinTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body class="mood-green">
+
+<div class="auth-page">
+  <div class="auth-card">
+
+    <div class="auth-brand">
+      <div class="auth-brand-icon"><i class="fas fa-user-plus"></i></div>
+      <h2>Create Account</h2>
+      <p>Start tracking your finances today</p>
+    </div>
+
+    <div id="signupGenErr" class="general-error"></div>
+
+    <div id="signupForm">
+      <div class="form-group">
+        <label><i class="fas fa-user"></i> &nbsp;Full Name</label>
+        <input type="text" id="signupName" placeholder="John Doe" autocomplete="name"/>
+        <div class="error-msg" id="signupNameErr">Please enter your full name.</div>
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-envelope"></i> &nbsp;Email Address</label>
+        <input type="email" id="signupEmail" placeholder="you@example.com" autocomplete="email"/>
+        <div class="error-msg" id="signupEmailErr">Please enter a valid email address.</div>
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-lock"></i> &nbsp;Password</label>
+        <input type="password" id="signupPassword" placeholder="Min 6 characters" autocomplete="new-password"/>
+        <div class="error-msg" id="signupPassErr">Password must be at least 6 characters.</div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="handleSignup()">
+        <i class="fas fa-user-check"></i> Create Account
+      </button>
+    </div>
+
+    <div class="auth-divider">or</div>
+
+    <button class="demo-btn" onclick="demoLogin()">
+      <i class="fas fa-play-circle"></i> Try with Demo Account
+    </button>
+
+    <div class="auth-footer">
+      Already have an account? <a href="login.html">Sign in</a>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast-wrap"></div>
+<script src="js/data.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  if (getCurrentUser()) window.location.href = 'index.html';
+</script>
+</body>
+</html>

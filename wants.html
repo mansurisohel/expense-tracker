@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Monthly Wants — FinTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <div class="main-wrap" id="mainWrap">
+    <div class="page-content">
+
+      <div class="page-header">
+        <div class="page-header-left">
+          <h2><i class="fas fa-shopping-cart"></i> Monthly Wants</h2>
+          <p>Track your discretionary and lifestyle spending</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Shopping & Entertainment -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-shopping-bag"></i> Shopping &amp; Entertainment</div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-tshirt"></i> Shopping (Clothes / Electronics)</label>
+            <div class="field-prefix"><span class="prefix-symbol">₹</span>
+              <input type="number" id="want_shopping" placeholder="0" min="0" oninput="calcWants()"/>
+            </div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-film"></i> Entertainment (Movies / Dining)</label>
+            <div class="field-prefix"><span class="prefix-symbol">₹</span>
+              <input type="number" id="want_entertainment" placeholder="0" min="0" oninput="calcWants()"/>
+            </div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-plane"></i> Travel / Trips</label>
+            <div class="field-prefix"><span class="prefix-symbol">₹</span>
+              <input type="number" id="want_travel" placeholder="0" min="0" oninput="calcWants()"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- Memberships & Self Care -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-star"></i> Memberships &amp; Self Care</div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-id-card"></i> Memberships (Gym / Streaming / etc.)</label>
+            <div class="field-prefix"><span class="prefix-symbol">₹</span>
+              <input type="number" id="want_membership" placeholder="0" min="0" oninput="calcWants()"/>
+            </div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-spa"></i> Personal Care (Spa / Salon)</label>
+            <div class="field-prefix"><span class="prefix-symbol">₹</span>
+              <input type="number" id="want_personalcare" placeholder="0" min="0" oninput="calcWants()"/>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="flex-between">
+            <span class="fw-700">Total Monthly Wants</span>
+            <span class="big-num text-warning" id="totalWantsDisplay">₹0</span>
+          </div>
+          <div class="save-row">
+            <button class="btn btn-primary" onclick="saveWants()">
+              <i class="fas fa-save"></i> Save Wants
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Detector (Feature F-8) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fas fa-tag"></i> Quick Expense Categorizer</div>
+          <span class="badge badge-primary"><i class="fas fa-robot"></i> Feature F-8</span>
+        </div>
+        <p class="text-muted mb-16" style="font-size:13px;">
+          Type a description and the system will auto-detect the spending category using keyword analysis.
+        </p>
+        <div class="input-row" style="align-items:flex-end; margin-bottom:16px;">
+          <div class="field" style="margin:0;">
+            <label><i class="fas fa-keyboard"></i> Expense Description</label>
+            <input type="text" id="catDesc" placeholder="e.g. Netflix subscription, grocery shopping, petrol refill..." oninput="onCatInput()"/>
+          </div>
+          <div class="field" style="margin:0;">
+            <label><i class="fas fa-tag"></i> Detected Category</label>
+            <input type="text" id="catResult" readonly placeholder="Auto-detected..."/>
+          </div>
+          <div class="field" style="margin:0; max-width:140px;">
+            <label><i class="fas fa-rupee-sign"></i> Amount (₹)</label>
+            <input type="number" id="catAmount" placeholder="0" min="0"/>
+          </div>
+          <button class="btn btn-outline" onclick="addCatExpense()" style="flex-shrink:0;">
+            <i class="fas fa-plus"></i> Add
+          </button>
+        </div>
+        <div id="catList"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/mood-ui.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/auth.js"></script>
+<script>
+let appData = {};
+let catExpenses = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+  initLayout('wants');
+  appData = getAppData();
+  ['want_shopping','want_entertainment','want_travel','want_membership','want_personalcare'].forEach(k => {
+    const el = document.getElementById(k);
+    if (el && appData[k] !== undefined) el.value = appData[k];
+  });
+  catExpenses = appData.catExpenses || [];
+  calcWants();
+  renderCatList();
+});
+
+function calcWants() {
+  const total = ['want_shopping','want_entertainment','want_travel','want_membership','want_personalcare']
+    .reduce((s,k) => s + getVal(k), 0);
+  document.getElementById('totalWantsDisplay').textContent = fmt(total);
+}
+
+function saveWants() {
+  ['want_shopping','want_entertainment','want_travel','want_membership','want_personalcare'].forEach(k => {
+    appData[k] = getVal(k);
+  });
+  saveAppData(appData);
+  checkMood();
+  showToast('Monthly wants saved!', 'success');
+}
+
+function onCatInput() {
+  const desc = document.getElementById('catDesc').value;
+  document.getElementById('catResult').value = detectCategory(desc);
+}
+
+function addCatExpense() {
+  const desc = document.getElementById('catDesc').value.trim();
+  const cat  = document.getElementById('catResult').value || 'Other';
+  const amt  = parseFloat(document.getElementById('catAmount').value) || 0;
+  if (!desc || amt <= 0) { showToast('Please enter a description and amount', 'error'); return; }
+  catExpenses.unshift({ desc, cat, amt, date: new Date().toLocaleDateString('en-IN') });
+  appData.catExpenses = catExpenses;
+  saveAppData(appData);
+  renderCatList();
+  document.getElementById('catDesc').value   = '';
+  document.getElementById('catResult').value = '';
+  document.getElementById('catAmount').value = '';
+  showToast(`"${desc}" categorised as ${cat}`, 'success');
+}
+
+function removeCatExpense(i) {
+  catExpenses.splice(i,1);
+  appData.catExpenses = catExpenses;
+  saveAppData(appData);
+  renderCatList();
+}
+
+function renderCatList() {
+  const el = document.getElementById('catList');
+  if (!catExpenses.length) { el.innerHTML=''; return; }
+  el.innerHTML = `
+    <div class="tbl-wrap">
+      <table class="data-table">
+        <thead><tr><th><i class="fas fa-align-left"></i> Description</th><th><i class="fas fa-tag"></i> Category</th><th><i class="fas fa-rupee-sign"></i> Amount</th><th><i class="fas fa-calendar"></i> Date</th><th>Action</th></tr></thead>
+        <tbody>${catExpenses.map((e,i)=>`
+          <tr>
+            <td>${e.desc}</td>
+            <td><span class="badge badge-primary"><i class="fas fa-tag"></i> ${e.cat}</span></td>
+            <td><strong>${fmt(e.amt)}</strong></td>
+            <td>${e.date}</td>
+            <td><button class="btn btn-danger btn-xs btn-icon" onclick="removeCatExpense(${i})"><i class="fas fa-trash"></i></button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+</script>
+</body>
+</html>

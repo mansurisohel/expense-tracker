@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Statements — FinTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <div class="main-wrap" id="mainWrap">
+    <div class="page-content">
+
+      <div class="page-header">
+        <div class="page-header-left">
+          <h2><i class="fas fa-file-upload"></i> Bank Statements</h2>
+          <p>Upload your bank or credit card statements for record keeping</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Upload Zone -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-cloud-upload-alt"></i> Upload Statement</div>
+          </div>
+          <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+            <i class="fas fa-file-upload"></i>
+            <h4>Click to upload or drag and drop</h4>
+            <p>Supports PDF, CSV, XLS, XLSX, PNG, JPG (max 10 MB)</p>
+          </div>
+          <input type="file" id="fileInput" accept=".pdf,.csv,.xls,.xlsx,.png,.jpg,.jpeg" style="display:none;" onchange="handleUpload(this)"/>
+          <div id="uploadedFiles" style="margin-top:16px;"></div>
+        </div>
+
+        <!-- Reminders -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-bell"></i> Statement Reminders</div>
+          </div>
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i>
+            <span>A reminder will be triggered 15 seconds after uploading (simulating a 24-hour real-world delay).</span>
+          </div>
+          <div id="reminderList" style="margin-top:16px;">
+            <div class="no-data"><i class="fas fa-bell"></i><p>No active reminders.</p></div>
+          </div>
+          <div class="save-row">
+            <button class="btn btn-outline" onclick="setMonthlyReminder()">
+              <i class="fas fa-calendar-plus"></i> Set Monthly Reminder
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Uploaded Files List -->
+      <div class="card" id="filesCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-title"><i class="fas fa-folder-open"></i> Uploaded Statements</div>
+          <button class="btn btn-danger btn-sm" onclick="clearAll()">
+            <i class="fas fa-trash"></i> Clear All
+          </button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th><i class="fas fa-file"></i> File Name</th>
+                <th><i class="fas fa-weight"></i> Size</th>
+                <th><i class="fas fa-tag"></i> Type</th>
+                <th><i class="fas fa-calendar"></i> Uploaded</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="filesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/mood-ui.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/auth.js"></script>
+<script>
+let appData  = {};
+let reminders = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+  initLayout('statements');
+  appData   = getAppData();
+  reminders = appData.reminders || [];
+  renderFiles();
+  renderReminders();
+  setupDragDrop();
+});
+
+function setupDragDrop() {
+  const zone = document.getElementById('dropZone');
+  zone.addEventListener('dragover',  e => { e.preventDefault(); zone.style.borderColor='var(--primary)'; });
+  zone.addEventListener('dragleave', () => { zone.style.borderColor=''; });
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.style.borderColor='';
+    const file = e.dataTransfer.files[0];
+    if (file) processFile(file);
+  });
+}
+
+function handleUpload(input) {
+  const file = input.files[0];
+  if (file) processFile(file);
+}
+
+function processFile(file) {
+  const maxSize = 10 * 1024 * 1024;
+  if (file.size > maxSize) { showToast('File too large. Maximum size is 10 MB.', 'error'); return; }
+
+  const ext  = file.name.split('.').pop().toUpperCase();
+  const size = file.size > 1024*1024 ? (file.size/(1024*1024)).toFixed(1)+' MB' : (file.size/1024).toFixed(1)+' KB';
+
+  const record = { name: file.name, size, type: ext, date: new Date().toLocaleDateString('en-IN') };
+  const files  = appData.uploadedFiles || [];
+  files.unshift(record);
+  appData.uploadedFiles = files;
+  saveAppData(appData);
+  renderFiles();
+
+  showToast(`"${file.name}" uploaded successfully`, 'success');
+
+  // Simulate 24-hour reminder (15 seconds in demo)
+  const rem = { msg: `Please upload your new statement — it has been 24 hours since the last upload.`, date: new Date().toLocaleString() };
+  setTimeout(() => {
+    reminders.unshift(rem);
+    appData.reminders = reminders;
+    saveAppData(appData);
+    renderReminders();
+    showToast('<i class="fas fa-bell"></i> Statement reminder triggered!', 'info');
+    console.log('[Statement Reminder] 24 hours since last upload. Please upload your latest statement.');
+  }, 15000);
+}
+
+function renderFiles() {
+  const files = appData.uploadedFiles || [];
+  const card  = document.getElementById('filesCard');
+  if (!files.length) { card.style.display='none'; return; }
+  card.style.display = 'block';
+  const typeIcons = { PDF:'fa-file-pdf', CSV:'fa-file-csv', XLS:'fa-file-excel', XLSX:'fa-file-excel', PNG:'fa-file-image', JPG:'fa-file-image', JPEG:'fa-file-image' };
+  document.getElementById('filesBody').innerHTML = files.map((f,i) => `
+    <tr>
+      <td><i class="fas ${typeIcons[f.type]||'fa-file'} text-primary"></i> &nbsp;<strong>${f.name}</strong></td>
+      <td>${f.size}</td>
+      <td><span class="badge badge-primary">${f.type}</span></td>
+      <td>${f.date}</td>
+      <td><button class="btn btn-danger btn-xs btn-icon" onclick="removeFile(${i})" title="Remove"><i class="fas fa-trash"></i></button></td>
+    </tr>`).join('');
+}
+
+function removeFile(i) {
+  appData.uploadedFiles.splice(i,1);
+  saveAppData(appData);
+  renderFiles();
+}
+
+function clearAll() {
+  appData.uploadedFiles = [];
+  saveAppData(appData);
+  renderFiles();
+  showToast('All files cleared', 'info');
+}
+
+function setMonthlyReminder() {
+  const nextFirst = new Date(); nextFirst.setMonth(nextFirst.getMonth()+1); nextFirst.setDate(1);
+  const rem = { msg: `Monthly reminder: Upload your bank statement for ${nextFirst.toLocaleString('default',{month:'long',year:'numeric'})}.`, date: nextFirst.toLocaleDateString('en-IN') };
+  reminders.push(rem);
+  appData.reminders = reminders;
+  saveAppData(appData);
+  renderReminders();
+  showToast('Monthly reminder set!', 'success');
+}
+
+function renderReminders() {
+  const el = document.getElementById('reminderList');
+  if (!reminders.length) {
+    el.innerHTML = '<div class="no-data"><i class="fas fa-bell"></i><p>No active reminders.</p></div>';
+    return;
+  }
+  el.innerHTML = reminders.slice(0,5).map((r,i) => `
+    <div class="alert alert-warning" style="margin-bottom:8px;">
+      <i class="fas fa-bell"></i>
+      <div>
+        <div>${r.msg}</div>
+        <small style="opacity:.7;"><i class="fas fa-calendar"></i> ${r.date}</small>
+      </div>
+    </div>`).join('');
+}
+</script>
+</body>
+</html>

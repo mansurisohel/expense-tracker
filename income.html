@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Income & EMI — FinTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <div class="main-wrap" id="mainWrap">
+    <div class="page-content">
+
+      <div class="page-header">
+        <div class="page-header-left">
+          <h2><i class="fas fa-dollar-sign"></i> Income &amp; EMI Management</h2>
+          <p>Manage your income sources, EMIs, and loan details</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Income Sources -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-hand-holding-usd"></i> Income Sources</div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-building"></i> Fixed Monthly Income</label>
+            <div class="field-prefix">
+              <span class="prefix-symbol">₹</span>
+              <input type="number" id="fixedIncome" placeholder="50000" min="0"/>
+            </div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-laptop-code"></i> Variable Income (Freelance / Bonus)</label>
+            <div class="field-prefix">
+              <span class="prefix-symbol">₹</span>
+              <input type="number" id="variableIncome" placeholder="10000" min="0"/>
+            </div>
+          </div>
+          <div class="alert alert-info mt-8">
+            <i class="fas fa-info-circle"></i>
+            <span>Variable income is automatically routed to your savings balance.</span>
+          </div>
+          <div class="divider"></div>
+          <div class="flex-between">
+            <span class="fw-700">Total Monthly Income</span>
+            <span class="big-num text-primary" id="totalIncomeDisplay">₹0</span>
+          </div>
+          <div class="save-row mt-16">
+            <button class="btn btn-primary" onclick="saveIncome()">
+              <i class="fas fa-save"></i> Save Income
+            </button>
+          </div>
+        </div>
+
+        <!-- EMI & Loans -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-file-invoice-dollar"></i> EMI &amp; Personal Loans</div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-calendar-check"></i> Total EMI (Monthly)</label>
+            <div class="field-prefix">
+              <span class="prefix-symbol">₹</span>
+              <input type="number" id="emiAmount" placeholder="15000" min="0"/>
+            </div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-hand-holding-usd"></i> Personal Loan Payment (Monthly)</label>
+            <div class="field-prefix">
+              <span class="prefix-symbol">₹</span>
+              <input type="number" id="personalLoan" placeholder="5000" min="0"/>
+            </div>
+          </div>
+          <div class="alert alert-warning mt-8">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span>EMI + Loan amounts are auto-applied to Monthly Expenses.</span>
+          </div>
+          <div class="divider"></div>
+          <div class="flex-between">
+            <span class="fw-700">Total Monthly Debt Payment</span>
+            <span class="big-num text-danger" id="totalDebtDisplay">₹0</span>
+          </div>
+          <div class="save-row mt-16">
+            <button class="btn btn-primary" onclick="saveIncome()">
+              <i class="fas fa-save"></i> Save
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loan Details Table -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fas fa-list-alt"></i> Loan Details</div>
+          <button class="btn btn-outline btn-sm" onclick="addLoanRow()">
+            <i class="fas fa-plus"></i> Add Loan
+          </button>
+        </div>
+        <div class="tbl-wrap mb-20">
+          <table class="data-table" id="loanTable">
+            <thead>
+              <tr>
+                <th><i class="fas fa-tag"></i> Loan Name</th>
+                <th><i class="fas fa-rupee-sign"></i> Total Amount</th>
+                <th><i class="fas fa-percent"></i> Interest Rate</th>
+                <th><i class="fas fa-calendar-day"></i> Monthly EMI</th>
+                <th><i class="fas fa-hourglass-half"></i> Remaining Months</th>
+                <th><i class="fas fa-flag-checkered"></i> Debt-Free Date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="loanTableBody"></tbody>
+          </table>
+        </div>
+        <div class="flex-between">
+          <div class="alert alert-info" style="margin:0;">
+            <i class="fas fa-lightbulb"></i>
+            <span>Debt-free date is auto-calculated from remaining months.</span>
+          </div>
+          <button class="btn btn-success" onclick="saveLoans()">
+            <i class="fas fa-save"></i> Save All Loans
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/mood-ui.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/auth.js"></script>
+<script>
+let appData = {};
+
+document.addEventListener('DOMContentLoaded', () => {
+  initLayout('income');
+  appData = getAppData();
+  loadFields();
+  calcTotals();
+  renderLoanTable();
+});
+
+function loadFields() {
+  ['fixedIncome','variableIncome','emiAmount','personalLoan'].forEach(k => {
+    const el = document.getElementById(k);
+    if (el && appData[k] !== undefined) el.value = appData[k];
+  });
+}
+
+function calcTotals() {
+  const income = getVal('fixedIncome') + getVal('variableIncome');
+  const debt   = getVal('emiAmount') + getVal('personalLoan');
+  document.getElementById('totalIncomeDisplay').textContent = fmt(income);
+  document.getElementById('totalDebtDisplay').textContent   = fmt(debt);
+}
+
+function saveIncome() {
+  appData.fixedIncome   = getVal('fixedIncome');
+  appData.variableIncome = getVal('variableIncome');
+  appData.emiAmount     = getVal('emiAmount');
+  appData.personalLoan  = getVal('personalLoan');
+  saveAppData(appData);
+  calcTotals();
+  checkMood();
+  showToast('Income details saved!', 'success');
+}
+
+/* ---- Loan Table ---- */
+function addLoanRow(loan = {}) {
+  const tbody = document.getElementById('loanTableBody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="text"   value="${loan.name||''}"     placeholder="e.g. Home Loan"/></td>
+    <td><input type="number" value="${loan.total||''}"    placeholder="2000000" min="0"/></td>
+    <td><input type="number" value="${loan.interest||''}" placeholder="8.5" step="0.1" style="width:90px"/></td>
+    <td><input type="number" value="${loan.emi||''}"      placeholder="18000" min="0"/></td>
+    <td><input type="number" value="${loan.remaining||''}" placeholder="120" min="0" style="width:90px"/></td>
+    <td><span class="debtFreeSpan text-muted" style="font-size:12px;">—</span></td>
+    <td>
+      <button class="btn btn-danger btn-xs btn-icon" onclick="this.closest('tr').remove()" title="Remove">
+        <i class="fas fa-trash"></i>
+      </button>
+    </td>`;
+  tbody.appendChild(tr);
+  // Auto-calc debt free date
+  tr.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => updateDebtFreeDate(tr)));
+  if (loan.remaining) updateDebtFreeDate(tr);
+}
+
+function updateDebtFreeDate(tr) {
+  const months = parseInt(tr.querySelectorAll('input')[4]?.value) || 0;
+  const span   = tr.querySelector('.debtFreeSpan');
+  if (months > 0) {
+    const d = new Date(); d.setMonth(d.getMonth() + months);
+    span.innerHTML = `<span class="badge badge-success">${d.toLocaleString('default',{month:'short',year:'numeric'})}</span>`;
+  } else {
+    span.innerHTML = '<span class="text-muted">—</span>';
+  }
+}
+
+function renderLoanTable() {
+  document.getElementById('loanTableBody').innerHTML = '';
+  const loans = appData.loans || [];
+  if (!loans.length) { addLoanRow(); return; }
+  loans.forEach(l => addLoanRow(l));
+}
+
+function saveLoans() {
+  const rows  = document.querySelectorAll('#loanTableBody tr');
+  const loans = [];
+  rows.forEach(tr => {
+    const inputs = tr.querySelectorAll('input');
+    const l = {
+      name:      inputs[0].value.trim(),
+      total:     parseFloat(inputs[1].value) || 0,
+      interest:  parseFloat(inputs[2].value) || 0,
+      emi:       parseFloat(inputs[3].value) || 0,
+      remaining: parseInt(inputs[4].value)   || 0,
+    };
+    if (l.name || l.total > 0) loans.push(l);
+  });
+  appData.loans = loans;
+  saveAppData(appData);
+  checkMood();
+  showToast('Loan details saved!', 'success');
+}
+</script>
+</body>
+</html>

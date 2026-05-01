@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Savings Goal — FinTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <div class="main-wrap" id="mainWrap">
+    <div class="page-content">
+
+      <div class="page-header">
+        <div class="page-header-left">
+          <h2><i class="fas fa-piggy-bank"></i> Savings &amp; Goal Tracker</h2>
+          <p>Track your savings statement and plan for future financial goals</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Financial Statement -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-wallet"></i> Financial Statement</div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-history"></i> Previous Month Savings</label>
+            <div class="field-prefix"><span class="prefix-symbol">₹</span>
+              <input type="number" id="prevSavings" placeholder="0" min="0" oninput="calcStatement()"/>
+            </div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-calendar-check"></i> Current Month Savings (Auto)</label>
+            <div class="field-prefix"><span class="prefix-symbol">₹</span>
+              <input type="number" id="currSavings" readonly placeholder="Auto-calculated"/>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="flex-between mb-16">
+            <span class="text-muted"><i class="fas fa-history"></i> Previous Month</span>
+            <span class="fw-700" id="stPrev">₹0</span>
+          </div>
+          <div class="flex-between mb-16">
+            <span class="text-muted"><i class="fas fa-calendar-check"></i> Current Month</span>
+            <span class="fw-700 text-success" id="stCurr">₹0</span>
+          </div>
+          <div class="flex-between">
+            <span class="fw-700">Total Savings</span>
+            <span class="big-num text-success" id="stTotal">₹0</span>
+          </div>
+          <div class="formula-note mt-8">
+            <i class="fas fa-code"></i> Total Savings = Previous Month + Current Month
+          </div>
+          <div class="save-row">
+            <button class="btn btn-primary" onclick="saveStatement()">
+              <i class="fas fa-save"></i> Save Statement
+            </button>
+          </div>
+        </div>
+
+        <!-- Goal Planner -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fas fa-bullseye"></i> Goal Planner</div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-flag"></i> Goal Name</label>
+            <input type="text" id="goalName" placeholder="e.g. New Car, Emergency Fund, Holiday..."/>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-rupee-sign"></i> Target Amount</label>
+            <div class="field-prefix"><span class="prefix-symbol">₹</span>
+              <input type="number" id="goalTarget" placeholder="500000" min="0" oninput="calcGoalTimeline()"/>
+            </div>
+          </div>
+          <div class="field">
+            <label><i class="fas fa-calendar-alt"></i> Monthly Savings Contribution</label>
+            <div class="field-prefix"><span class="prefix-symbol">₹</span>
+              <input type="number" id="goalMonthly" placeholder="20000" min="0" oninput="calcGoalTimeline()"/>
+            </div>
+          </div>
+          <div id="goalResult"></div>
+          <div id="goalTimelineViz"></div>
+          <div class="save-row">
+            <button class="btn btn-success" onclick="saveGoal()">
+              <i class="fas fa-plus-circle"></i> Add Goal
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Goals Table -->
+      <div class="card" id="goalsCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-title"><i class="fas fa-list-check"></i> Your Savings Goals</div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th><i class="fas fa-flag"></i> Goal</th>
+                <th><i class="fas fa-rupee-sign"></i> Target</th>
+                <th><i class="fas fa-calendar-day"></i> Monthly</th>
+                <th><i class="fas fa-hourglass-half"></i> Months</th>
+                <th><i class="fas fa-flag-checkered"></i> Est. Date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="goalsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/mood-ui.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/auth.js"></script>
+<script>
+let appData = {};
+
+document.addEventListener('DOMContentLoaded', () => {
+  initLayout('savings');
+  appData = getAppData();
+  if (appData.prevSavings) document.getElementById('prevSavings').value = appData.prevSavings;
+  calcStatement();
+  renderGoals();
+});
+
+function calcStatement() {
+  const d    = getAppData();
+  const curr = Math.max(0, calcTotalIncome(d) - calcTotalExpenses(d) - calcTotalWants(d));
+  const prev = getVal('prevSavings');
+  const total = prev + curr;
+  document.getElementById('currSavings').value = Math.round(curr);
+  document.getElementById('stPrev').textContent  = fmt(prev);
+  document.getElementById('stCurr').textContent  = fmt(curr);
+  document.getElementById('stTotal').textContent = fmt(total);
+}
+
+function saveStatement() {
+  appData.prevSavings = getVal('prevSavings');
+  saveAppData(appData);
+  showToast('Financial statement saved!', 'success');
+}
+
+function calcGoalTimeline() {
+  const target  = parseFloat(document.getElementById('goalTarget').value) || 0;
+  const monthly = parseFloat(document.getElementById('goalMonthly').value) || 0;
+  const resultEl   = document.getElementById('goalResult');
+  const timelineEl = document.getElementById('goalTimelineViz');
+  if (target <= 0 || monthly <= 0) { resultEl.innerHTML=''; timelineEl.innerHTML=''; return; }
+
+  const months  = Math.ceil(target / monthly);
+  const years   = Math.floor(months / 12);
+  const rem     = months % 12;
+  const timeStr = years > 0 ? `${years}y ${rem}m` : `${months} months`;
+  const estDate = new Date(); estDate.setMonth(estDate.getMonth() + months);
+
+  resultEl.innerHTML = `
+    <div class="alert alert-success mt-8">
+      <i class="fas fa-flag-checkered"></i>
+      <div>
+        <strong>${months} months</strong> to reach your goal &nbsp;(${timeStr})<br/>
+        <small>Estimated completion: <strong>${estDate.toLocaleString('default',{month:'long',year:'numeric'})}</strong></small>
+      </div>
+    </div>`;
+
+  // Timeline visualization
+  const steps  = Math.min(months, 12);
+  const labels = [];
+  for (let i = 1; i <= steps; i++) {
+    const d = new Date(); d.setMonth(d.getMonth() + Math.round((months / steps) * i));
+    labels.push(d.toLocaleString('default',{month:'short'}));
+  }
+  timelineEl.innerHTML = `
+    <p style="font-size:11px;color:var(--text-muted);margin-bottom:6px;"><i class="fas fa-route"></i> Goal Timeline Preview</p>
+    <div class="goal-timeline">
+      ${labels.map((l,i)=>`<div class="goal-step ${i===0||i===steps-1?'filled':'empty'}">${l}</div>`).join('')}
+    </div>`;
+}
+
+function saveGoal() {
+  const name    = document.getElementById('goalName').value.trim();
+  const target  = parseFloat(document.getElementById('goalTarget').value) || 0;
+  const monthly = parseFloat(document.getElementById('goalMonthly').value) || 0;
+  if (!name || target <= 0 || monthly <= 0) { showToast('Please fill all goal fields', 'error'); return; }
+  const months  = Math.ceil(target / monthly);
+  const estDate = new Date(); estDate.setMonth(estDate.getMonth() + months);
+  const goals = appData.goals || [];
+  goals.push({ name, target, monthly, months, estDate: estDate.toLocaleDateString('en-IN') });
+  appData.goals = goals;
+  saveAppData(appData);
+  renderGoals();
+  document.getElementById('goalName').value   = '';
+  document.getElementById('goalTarget').value = '';
+  document.getElementById('goalMonthly').value = '';
+  document.getElementById('goalResult').innerHTML = '';
+  document.getElementById('goalTimelineViz').innerHTML = '';
+  showToast(`Goal "${name}" added!`, 'success');
+}
+
+function removeGoal(i) {
+  appData.goals.splice(i,1);
+  saveAppData(appData);
+  renderGoals();
+}
+
+function renderGoals() {
+  const goals = appData.goals || [];
+  const card  = document.getElementById('goalsCard');
+  if (!goals.length) { card.style.display='none'; return; }
+  card.style.display = 'block';
+  document.getElementById('goalsBody').innerHTML = goals.map((g,i) => `
+    <tr>
+      <td><strong>${g.name}</strong></td>
+      <td>${fmt(g.target)}</td>
+      <td>${fmt(g.monthly)}</td>
+      <td><span class="badge badge-primary"><i class="fas fa-hourglass-half"></i> ${g.months} mo</span></td>
+      <td><span class="badge badge-success">${g.estDate}</span></td>
+      <td><button class="btn btn-danger btn-xs btn-icon" onclick="removeGoal(${i})" title="Remove"><i class="fas fa-trash"></i></button></td>
+    </tr>`).join('');
+}
+</script>
+</body>
+</html>
